@@ -3,9 +3,11 @@ import { environment as env } from '../../config/environment';
 import { ResourceClient } from '../infrastructure/http/resource-client';
 import { FileCache } from '../infrastructure/cache/file-cache';
 import { Catalogue } from '../application/catalogue';
+import { TestData } from './test-data';
 export const test = base.extend<{
     api: ResourceClient;
     catalogue: Catalogue;
+    data: TestData;
 }>({
     api: async ({}, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, env.baseURL, new FileCache(env.cacheDir, env.ttlMs)); try {
         await use(api);
@@ -14,6 +16,12 @@ export const test = base.extend<{
         await info.attach('resource-requests', { body: JSON.stringify(api.evidence, null, 2), contentType: 'application/json' });
         await context.dispose();
     } },
-    catalogue: async ({ api }, use) => { await use(new Catalogue(api)); }
+    catalogue: async ({ api }, use) => { await use(new Catalogue(api)); },
+    data: async ({}, use, info) => {
+        const data = TestData.fromEnv();
+        info.annotations.push({ type: 'faker-seed', description: String(data.seed) });
+        await use(data);
+        await info.attach('test-data', { body: JSON.stringify({ fakerSeed: data.seed, replay: `FAKER_SEED=${data.seed} npx playwright test -g "${info.title.split(' ')[0]}"` }, null, 2), contentType: 'application/json' });
+    }
 });
 export { expect };

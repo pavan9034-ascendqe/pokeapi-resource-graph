@@ -23,9 +23,22 @@ Copy .env.example to .env if needed. Do not commit private proxy credentials.
 - src/infrastructure/http: GET transport, same-origin/base-path guard, request evidence.
 - src/infrastructure/cache: SHA-256 URL keys, local disk responses and 24-hour TTL.
 - src/application: catalogue access and multi-hop lineage traversal.
-- src/fixtures: per-test request context and JSON evidence attachment.
+- src/fixtures: per-test request context, JSON evidence attachment and seeded Faker test data.
 - tests/catalogue, tests/relations, tests/negative: 16 baseline specifications.
 - .github/workflows: manual CI execution with report upload.
+
+## Test data (Faker)
+src/fixtures/test-data.ts supplies seeded @faker-js/faker values through the `data` fixture. Ranges are bounded so every value has a known outcome:
+- PK-01–03, 13, 14: random page size 2–20 (PK-13 also follows a random listed entry).
+- PK-04–08: random Generation I pokemon (ID 1–151); PK-07/08 follow a random ability/type of it.
+- PK-15/16: random unknown name (`mysdet-<12 chars>-zz`) and unknown ID (10,000,000–99,999,999).
+- PK-09–12 keep fixed inputs because they assert exact known data.
+
+Each test records its seed as a `faker-seed` annotation (HTML report, JUnit property) and a `test-data` attachment. Replay a run exactly:
+```sh
+FAKER_SEED=12345 npm test
+```
+Random inputs create new URLs, so the first use of each is a live request; later runs reuse the 24-hour cache.
 
 ## Cache and execution semantics
 PokéAPI requests local caching. Responses with HTTP 200 or 404 are cached for 24 hours under .cache/pokeapi. Later tests and runs can use the cache; a passing cached test is not a fresh availability probe. Each attachment records URL, status, network/cache source, and original fetch time. CACHE_DIR changes the directory. Leave the cache intact for normal development. Use a new empty directory only for a deliberate live revalidation, not frequent automated polling.
