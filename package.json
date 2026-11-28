@@ -1,0 +1,19 @@
+{
+  "name": "pokeapi-resource-graph",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:catalogue": "playwright test tests/catalogue",
+    "test:relations": "playwright test tests/relations",
+    "test:negative": "playwright test tests/negative",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.0.0",
+    "dotenv": "^16.4.7",
+    "typescript": "^5.7.3"
+  }
+}

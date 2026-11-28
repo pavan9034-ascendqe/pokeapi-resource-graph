@@ -1,0 +1,35 @@
+import { APIRequestContext } from '@playwright/test';
+import { FileCache, Entry } from '../cache/file-cache';
+export class ResourceClient {
+    readonly evidence: {
+        url: string;
+        source: 'network' | 'cache';
+        status: number;
+        savedAt: number;
+    }[] = [];
+    constructor(private request: APIRequestContext, private base: string, private cache: FileCache) { }
+    async get(path: string): Promise<Entry> {
+        const url = new URL(path, this.base);
+        const allowed = new URL(this.base);
+        if (url.origin !== allowed.origin || !url.pathname.startsWith(allowed.pathname))
+            throw new Error('Resource URL outside configured API');
+        let entry = await this.cache.read(url.href);
+        const source = entry ? 'cache' : 'network';
+        if (!entry) {
+            const response = await this.request.get(url.href, { maxRedirects: 0 });
+            try {
+                entry = { savedAt: Date.now(), status: response.status(), headers: response.headers(), body: await response.text() };
+            }
+            finally {
+                await response.dispose();
+            }
+            if (entry.status === 200 || entry.status === 404)
+                await this.cache.write(url.href, entry);
+        }
+        this.evidence.push({ url: url.href, source, status: entry.status, savedAt: entry.savedAt });
+        return entry;
+    }
+    async json<T>(path: string): Promise<T> { const r = await this.get(path); if (r.status !== 200)
+        throw new Error(`GET ${path}: HTTP ${r.status}`); if (!r.headers['content-type']?.includes('application/json'))
+        throw new Error(`Non-JSON resource: ${path}`); return JSON.parse(r.body) as T; }
+}
