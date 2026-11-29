@@ -70,7 +70,7 @@ test.describe('PK-N04 Cache expiry refresh', () => {
                 expect(temporaryCacheDirectory).toContain('pk-n04-cache-');
             });
         } finally {
-            mock.timers.disable();
+            mock.timers.reset();
             await new Promise<void>((resolve, reject) => {
                 server.close((error) => error ? reject(error) : resolve());
             });
