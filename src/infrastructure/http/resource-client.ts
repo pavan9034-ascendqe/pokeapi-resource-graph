@@ -8,11 +8,15 @@ export class ResourceClient {
         savedAt: number;
     }[] = [];
     constructor(private request: APIRequestContext, private base: string, private cache: FileCache) { }
-    async get(path: string): Promise<Entry> {
+    resolveURL(path: string): URL {
         const url = new URL(path, this.base);
         const allowed = new URL(this.base);
         if (url.origin !== allowed.origin || !url.pathname.startsWith(allowed.pathname))
             throw new Error('Resource URL outside configured API');
+        return url;
+    }
+    async get(path: string): Promise<Entry> {
+        const url = this.resolveURL(path);
         let entry = await this.cache.read(url.href);
         const source = entry ? 'cache' : 'network';
         if (!entry) {
