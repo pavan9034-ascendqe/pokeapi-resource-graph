@@ -4,12 +4,15 @@ import { ResourceClient } from '../infrastructure/http/resource-client';
 import { FileCache } from '../infrastructure/cache/file-cache';
 import { Catalogue } from '../application/catalogue';
 import { TestData } from './test-data';
+export type ApiConfig = { baseURL: string; cacheDir: string };
 export const test = base.extend<{
+    apiConfig: ApiConfig;
     api: ResourceClient;
     catalogue: Catalogue;
     data: TestData;
 }>({
-    api: async ({}, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, env.baseURL, new FileCache(env.cacheDir, env.ttlMs)); try {
+    apiConfig: async ({}, use) => { await use({ baseURL: env.baseURL, cacheDir: env.cacheDir }); },
+    api: async ({ apiConfig }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiConfig.baseURL, new FileCache(apiConfig.cacheDir, env.ttlMs)); try {
         await use(api);
     }
     finally {
