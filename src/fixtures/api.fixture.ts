@@ -8,8 +8,12 @@ export const test = base.extend<{
     api: ResourceClient;
     catalogue: Catalogue;
     data: TestData;
+    apiBaseURL: string | undefined;
+    apiCacheDir: string | undefined;
 }>({
-    api: async ({}, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, env.baseURL, new FileCache(env.cacheDir, env.ttlMs)); try {
+    apiBaseURL: [undefined, { option: true }],
+    apiCacheDir: [undefined, { option: true }],
+    api: async ({ apiBaseURL, apiCacheDir }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL ?? env.baseURL, new FileCache(apiCacheDir ?? env.cacheDir, env.ttlMs)); try {
         await use(api);
     }
     finally {
