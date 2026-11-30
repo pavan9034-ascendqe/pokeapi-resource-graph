@@ -7,17 +7,42 @@ export interface Entry {
     headers: Record<string, string>;
     body: string;
 }
+export type Clock = () => number;
+function isEntry(x: unknown): x is Entry {
+    const e = x as Entry;
+    return typeof e === 'object' && e !== null && typeof e.savedAt === 'number' && typeof e.status === 'number'
+        && typeof e.headers === 'object' && e.headers !== null && typeof e.body === 'string';
+}
 export class FileCache {
-    constructor(private directory: string, private ttl: number) { }
-    private path(url: string) { return join(this.directory, createHash('sha256').update(url).digest('hex') + '.json'); }
-    async read(url: string): Promise<Entry | undefined> { try {
-        const x: Entry = JSON.parse(await readFile(this.path(url), 'utf8'));
-        if (Date.now() - x.savedAt < this.ttl)
-            return x;
-    }
-    catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+    /** `now` is injectable so TTL behaviour can be tested with a fake clock. */
+    constructor(private directory: string, readonly ttl: number, readonly now: Clock = Date.now) { }
+    /** Location of the entry for a URL (SHA-256 of the absolute URL). */
+    keyPath(url: string) { return join(this.directory, createHash('sha256').update(url).digest('hex') + '.json'); }
+    /**
+     * Returns a fresh entry, or undefined for a miss. Missing, expired, unparseable or
+     * wrongly shaped entries are misses (the next successful fetch overwrites them).
+     * Any other I/O error, such as EACCES, is rethrown rather than hidden.
+     */
+    async read(url: string): Promise<Entry | undefined> {
+        let raw: string;
+        try {
+            raw = await readFile(this.keyPath(url), 'utf8');
+        }
+        catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+                return undefined;
             throw error;
-    } return undefined; }
-    async write(url: string, x: Entry) { await mkdir(this.directory, { recursive: true }); await writeFile(this.path(url), JSON.stringify(x)); }
+        }
+        let x: unknown;
+        try {
+            x = JSON.parse(raw);
+        }
+        catch {
+            return undefined;
+        }
+        if (!isEntry(x))
+            return undefined;
+        return this.now() - x.savedAt < this.ttl ? x : undefined;
+    }
+    async write(url: string, x: Entry) { await mkdir(this.directory, { recursive: true }); await writeFile(this.keyPath(url), JSON.stringify(x)); }
 }

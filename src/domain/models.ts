@@ -36,6 +36,10 @@ export interface Species extends Entity {
         is_default: boolean;
         pokemon: Link;
     }[];
+    names: {
+        name: string;
+        language: Link;
+    }[];
 }
 export interface Ability extends Entity {
     pokemon: {
@@ -58,10 +62,14 @@ export interface Evolution {
 export interface Move extends Entity {
     type: Link;
     power: number | null;
+    damage_class: Link;
 }
 export interface Berry extends Entity {
     item: Link;
     firmness: Link;
+}
+export interface BerryFirmness extends Entity {
+    berries: Link[];
 }
 export interface Item extends Entity {
     category: Link;
