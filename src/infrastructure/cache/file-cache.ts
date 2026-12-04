@@ -16,7 +16,7 @@ export class FileCache {
             return x;
     }
     catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT' && !(error instanceof SyntaxError))
             throw error;
     } return undefined; }
     async write(url: string, x: Entry) { await mkdir(this.directory, { recursive: true }); await writeFile(this.path(url), JSON.stringify(x)); }
