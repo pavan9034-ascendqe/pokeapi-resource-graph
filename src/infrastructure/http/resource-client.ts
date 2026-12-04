@@ -7,6 +7,7 @@ export class ResourceClient {
         status: number;
         savedAt: number;
     }[] = [];
+    private readonly inFlight = new Map<string, Promise<Entry>>();
     constructor(private request: APIRequestContext, private base: string, private cache: FileCache) { }
     async get(path: string): Promise<Entry> {
         const url = new URL(path, this.base);
@@ -14,17 +15,35 @@ export class ResourceClient {
         if (url.origin !== allowed.origin || !url.pathname.startsWith(allowed.pathname))
             throw new Error('Resource URL outside configured API');
         let entry = await this.cache.read(url.href);
-        const source = entry ? 'cache' : 'network';
+        let source: 'network' | 'cache' = entry ? 'cache' : 'network';
         if (!entry) {
-            const response = await this.request.get(url.href, { maxRedirects: 0 });
+            let pending = this.inFlight.get(url.href);
+            if (!pending) {
+                pending = (async () => {
+                    const response = await this.request.get(url.href, { maxRedirects: 0 });
+                    let fetched: Entry;
+                    try {
+                        fetched = { savedAt: Date.now(), status: response.status(), headers: response.headers(), body: await response.text() };
+                    }
+                    finally {
+                        await response.dispose();
+                    }
+                    if (fetched.status === 200 || fetched.status === 404)
+                        await this.cache.write(url.href, fetched);
+                    return fetched;
+                })();
+                this.inFlight.set(url.href, pending);
+            }
+            else {
+                source = 'network';
+            }
             try {
-                entry = { savedAt: Date.now(), status: response.status(), headers: response.headers(), body: await response.text() };
+                entry = await pending;
             }
             finally {
-                await response.dispose();
+                if (this.inFlight.get(url.href) === pending)
+                    this.inFlight.delete(url.href);
             }
-            if (entry.status === 200 || entry.status === 404)
-                await this.cache.write(url.href, entry);
         }
         this.evidence.push({ url: url.href, source, status: entry.status, savedAt: entry.savedAt });
         return entry;
