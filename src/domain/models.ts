@@ -32,6 +32,10 @@ export interface Species extends Entity {
     evolution_chain: {
         url: string;
     };
+    names: {
+        name: string;
+        language: Link;
+    }[];
     varieties: {
         is_default: boolean;
         pokemon: Link;
