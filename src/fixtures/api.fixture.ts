@@ -8,12 +8,16 @@ export interface ApiSettings { baseURL: string; cacheDir: string; }
 export const test = base.extend<{
     apiSettings: ApiSettings;
     api: ResourceClient;
+    apiBaseURL: string;
+    apiCacheDir: string;
     catalogue: Catalogue;
     data: TestData;
     apiBaseURL: string;
     apiCacheDirectory: string;
 }>({
     apiBaseURL: [env.baseURL, { option: true }],
+    apiCacheDir: [env.cacheDir, { option: true }],
+    api: async ({ apiBaseURL, apiCacheDir }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL, new FileCache(apiCacheDir, env.ttlMs)); try {
     apiCacheDirectory: [env.cacheDir, { option: true }],
     api: async ({ apiBaseURL, apiCacheDirectory }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL, new FileCache(apiCacheDirectory, env.ttlMs)); try {
     apiOverrides: { baseURL?: string; cacheDir?: string };
