@@ -32,6 +32,10 @@ export interface Species extends Entity {
     evolution_chain: {
         url: string;
     };
+    names: {
+        name: string;
+        language: Link;
+    }[];
     varieties: {
         is_default: boolean;
         pokemon: Link;
@@ -62,6 +66,9 @@ export interface Move extends Entity {
 export interface Berry extends Entity {
     item: Link;
     firmness: Link;
+}
+export interface BerryFirmness extends Entity {
+    berries: Link[];
 }
 export interface Item extends Entity {
     category: Link;

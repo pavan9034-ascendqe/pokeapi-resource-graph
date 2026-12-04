@@ -4,8 +4,15 @@ import { ResourceClient } from '../infrastructure/http/resource-client';
 import { FileCache } from '../infrastructure/cache/file-cache';
 import { Catalogue } from '../application/catalogue';
 import { TestData } from './test-data';
+export type ApiConfig = { baseURL: string; cacheDir: string };
 export const test = base.extend<{
+    apiConfig: ApiConfig;
+export interface ApiSettings { baseURL: string; cacheDir: string; }
+export const test = base.extend<{
+    apiSettings: ApiSettings;
     api: ResourceClient;
+    apiBaseURL: string;
+    apiCacheDir: string;
     catalogue: Catalogue;
     data: TestData;
     apiBaseURL: string | undefined;
@@ -14,6 +21,22 @@ export const test = base.extend<{
     apiBaseURL: [undefined, { option: true }],
     apiCacheDir: [undefined, { option: true }],
     api: async ({ apiBaseURL, apiCacheDir }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL ?? env.baseURL, new FileCache(apiCacheDir ?? env.cacheDir, env.ttlMs)); try {
+    apiBaseURL: string;
+    apiCacheDirectory: string;
+}>({
+    apiConfig: async ({}, use) => { await use({ baseURL: env.baseURL, cacheDir: env.cacheDir }); },
+    api: async ({ apiConfig }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiConfig.baseURL, new FileCache(apiConfig.cacheDir, env.ttlMs)); try {
+    apiBaseURL: [env.baseURL, { option: true }],
+    apiCacheDir: [env.cacheDir, { option: true }],
+    api: async ({ apiBaseURL, apiCacheDir }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL, new FileCache(apiCacheDir, env.ttlMs)); try {
+    apiCacheDirectory: [env.cacheDir, { option: true }],
+    api: async ({ apiBaseURL, apiCacheDirectory }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL, new FileCache(apiCacheDirectory, env.ttlMs)); try {
+    apiOverrides: { baseURL?: string; cacheDir?: string };
+}>({
+    apiSettings: [{ baseURL: env.baseURL, cacheDir: env.cacheDir }, { option: true }],
+    api: async ({ apiSettings }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiSettings.baseURL, new FileCache(apiSettings.cacheDir, env.ttlMs)); try {
+    apiOverrides: [{}, { option: true }],
+    api: async ({ apiOverrides }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiOverrides.baseURL ?? env.baseURL, new FileCache(apiOverrides.cacheDir ?? env.cacheDir, env.ttlMs)); try {
         await use(api);
     }
     finally {
