@@ -10,9 +10,12 @@ export const test = base.extend<{
     api: ResourceClient;
     catalogue: Catalogue;
     data: TestData;
+    apiOverrides: { baseURL?: string; cacheDir?: string };
 }>({
     apiSettings: [{ baseURL: env.baseURL, cacheDir: env.cacheDir }, { option: true }],
     api: async ({ apiSettings }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiSettings.baseURL, new FileCache(apiSettings.cacheDir, env.ttlMs)); try {
+    apiOverrides: [{}, { option: true }],
+    api: async ({ apiOverrides }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiOverrides.baseURL ?? env.baseURL, new FileCache(apiOverrides.cacheDir ?? env.cacheDir, env.ttlMs)); try {
         await use(api);
     }
     finally {
