@@ -1,8 +1,9 @@
 import { ResourceClient } from '../infrastructure/http/resource-client';
 import { Page, Pokemon, Species, Evolution } from '../domain/models';
+import { validatePokemon } from '../domain/validation/pokemon';
 export class Catalogue {
     constructor(readonly api: ResourceClient) { }
-    pokemon(key: string | number) { return this.api.json<Pokemon>(`pokemon/${key}/`); }
+    async pokemon(key: string | number): Promise<Pokemon> { return validatePokemon(await this.api.json<unknown>(`pokemon/${key}/`)); }
     page(offset = 0, limit = 5) { return this.api.json<Page>(`pokemon/?offset=${offset}&limit=${limit}`); }
     async walkPages(offset = 0, limit = 5): Promise<Page[]> {
         const pages: Page[] = [];
