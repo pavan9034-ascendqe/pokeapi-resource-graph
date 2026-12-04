@@ -67,6 +67,9 @@ export interface Berry extends Entity {
     item: Link;
     firmness: Link;
 }
+export interface BerryFirmness extends Entity {
+    berries: Link[];
+}
 export interface Item extends Entity {
     category: Link;
 }
