@@ -4,6 +4,9 @@ import { ResourceClient } from '../infrastructure/http/resource-client';
 import { FileCache } from '../infrastructure/cache/file-cache';
 import { Catalogue } from '../application/catalogue';
 import { TestData } from './test-data';
+export type ApiConfig = { baseURL: string; cacheDir: string };
+export const test = base.extend<{
+    apiConfig: ApiConfig;
 export interface ApiSettings { baseURL: string; cacheDir: string; }
 export const test = base.extend<{
     apiSettings: ApiSettings;
@@ -15,6 +18,8 @@ export const test = base.extend<{
     apiBaseURL: string;
     apiCacheDirectory: string;
 }>({
+    apiConfig: async ({}, use) => { await use({ baseURL: env.baseURL, cacheDir: env.cacheDir }); },
+    api: async ({ apiConfig }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiConfig.baseURL, new FileCache(apiConfig.cacheDir, env.ttlMs)); try {
     apiBaseURL: [env.baseURL, { option: true }],
     apiCacheDir: [env.cacheDir, { option: true }],
     api: async ({ apiBaseURL, apiCacheDir }, use, info) => { const context = await request.newContext({ timeout: 45000, proxy: env.proxy ? { server: env.proxy } : undefined }); const api = new ResourceClient(context, apiBaseURL, new FileCache(apiCacheDir, env.ttlMs)); try {
